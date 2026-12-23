@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: level2027-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:api --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: ACCESS_CODE
+        value: "729416089354200"
+      - key: WEBHOOK_SECRET
+        generateValue: true
