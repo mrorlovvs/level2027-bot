@@ -14,6 +14,9 @@ RENDER_EXTERNAL_URL = os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
 GREETING_IMAGE = Path(__file__).with_name("level2027_greeting.jpg")
 
 logging.basicConfig(level=logging.INFO)
+# Avoid logging Telegram Bot API URLs, which contain the bot token.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 logger = logging.getLogger("level2027")
 
 telegram_app = Application.builder().token(BOT_TOKEN).build()
@@ -46,10 +49,14 @@ async def lifespan(api: FastAPI):
         allowed_updates=Update.ALL_TYPES,
     )
     logger.info("Telegram webhook configured")
-    yield
-    await telegram_app.bot.delete_webhook()
-    await telegram_app.stop()
-    await telegram_app.shutdown()
+    try:
+        yield
+    finally:
+        # Important: do not call delete_webhook() here.
+        # Render may stop/restart the process; Telegram must keep the webhook
+        # registered so updates can be delivered when the service is available.
+        await telegram_app.stop()
+        await telegram_app.shutdown()
 
 
 api = FastAPI(lifespan=lifespan)
