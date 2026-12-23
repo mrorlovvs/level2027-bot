@@ -1,5 +1,6 @@
-import os
 import logging
+import os
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -10,6 +11,7 @@ BOT_TOKEN = os.environ["BOT_TOKEN"]
 ACCESS_CODE = os.environ.get("ACCESS_CODE", "729416089354200")
 WEBHOOK_SECRET = os.environ["WEBHOOK_SECRET"]
 RENDER_EXTERNAL_URL = os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
+GREETING_IMAGE = Path(__file__).with_name("level2027_greeting.jpg")
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("level2027")
@@ -24,7 +26,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     entered = (update.message.text or "").strip()
     if entered == ACCESS_CODE:
-        await update.message.reply_text("Поздравляем!")
+        with GREETING_IMAGE.open("rb") as image:
+            await update.message.reply_photo(photo=image)
     else:
         await update.message.reply_text("Неверный код. Попробуйте ещё раз.")
 
@@ -65,7 +68,6 @@ async def telegram_webhook(
 ):
     if secret != WEBHOOK_SECRET or x_telegram_bot_api_secret_token != WEBHOOK_SECRET:
         raise HTTPException(status_code=403, detail="Forbidden")
-
     payload = await request.json()
     update = Update.de_json(payload, telegram_app.bot)
     await telegram_app.process_update(update)
